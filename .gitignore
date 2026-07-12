@@ -1,0 +1,9 @@
+.env
+*.log
+
+# Local runtime files
+.DS_Store
+__pycache__/
+
+# backup files
+backup/AdventureWorks2019.bak

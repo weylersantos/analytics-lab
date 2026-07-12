@@ -1,0 +1,3 @@
+pymssql
+pyodbc
+psycopg2-binary

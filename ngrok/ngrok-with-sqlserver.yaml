@@ -1,0 +1,13 @@
+version: 3
+
+agent:
+  web_addr: 0.0.0.0:4040
+
+tunnels:
+  superset:
+    proto: http
+    addr: superset:8088
+
+  sqlserver:
+    proto: tcp
+    addr: sqlserver:1433
