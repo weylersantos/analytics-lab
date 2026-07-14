@@ -6,4 +6,11 @@
 __pycache__/
 
 # backup files
-backup/AdventureWorks2019.bak
+backup/*.bak
+
+# tabular import files
+import/*
+!import/.gitkeep
+
+# .claude directory
+.claude/

@@ -8,6 +8,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Developer"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      SQLSERVER_DATABASE: ${SQLSERVER_DATABASE:-AdventureWorks2019}
+      SQLSERVER_BACKUP_FILE: ${SQLSERVER_BACKUP_FILE:-}
       SQLSERVER_READONLY_USERNAME: ${SQLSERVER_READONLY_USERNAME}
       SQLSERVER_READONLY_PASSWORD: ${SQLSERVER_READONLY_PASSWORD}
     ports:
@@ -15,11 +17,38 @@ services:
     volumes:
       - sqlserver-data:/var/opt/mssql
       - ./backup:/backup
+      - ./import:/import:ro
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\""]
       interval: 15s
       timeout: 10s
       retries: 20
+    networks:
+      - analytics-network
+
+  tabular-importer:
+    build:
+      context: ./tabular-importer
+    container_name: tabular-importer
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      SQLSERVER_HOST: sqlserver
+      SQLSERVER_PORT: 1433
+      SQLSERVER_DATABASE: ${SQLSERVER_DATABASE:-AdventureWorks2019}
+      SQLSERVER_IMPORT_DIR: /import
+      SQLSERVER_IMPORT_MODE: ${SQLSERVER_IMPORT_MODE:-if_database_missing}
+      SQLSERVER_IMPORT_CREATE_BACKUP: ${SQLSERVER_IMPORT_CREATE_BACKUP:-true}
+      SQLSERVER_IMPORT_REQUIRE_BACKUP: ${SQLSERVER_IMPORT_REQUIRE_BACKUP:-false}
+      SQLSERVER_IMPORT_SHEET_MODE: ${SQLSERVER_IMPORT_SHEET_MODE:-first}
+      SQLSERVER_READONLY_USERNAME: ${SQLSERVER_READONLY_USERNAME}
+      SQLSERVER_READONLY_PASSWORD: ${SQLSERVER_READONLY_PASSWORD}
+    volumes:
+      - ./import:/import:ro
+      - ./backup:/backup
     networks:
       - analytics-network
 
@@ -58,6 +87,8 @@ services:
         condition: service_started
       sqlserver:
         condition: service_healthy
+      tabular-importer:
+        condition: service_completed_successfully
 
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
